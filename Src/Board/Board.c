@@ -1000,7 +1000,6 @@ void boardSaveState(const char* stateFile, int screenshot)
 {
     BoardDeviceInfo* di = boardDeviceInfo;
     char buf[128];
-    time_t ltime;
     SaveState* state;
     int size;
     void* bitmap;
@@ -1086,10 +1085,7 @@ void boardSaveState(const char* stateFile, int screenshot)
         }
     }
 
-    memset(buf, 0, 128);
-    time(&ltime);
-    strftime(buf, 128, "%X   %A, %B %d, %Y", localtime(&ltime));
-    zipSaveFile(stateFile, "date.txt", 1, buf, strlen(buf) + 1);
+    /* No date of the save: two saves of one machine hold the same bytes. */
 
     saveStateDestroy();
 }
