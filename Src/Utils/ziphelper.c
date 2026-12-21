@@ -197,7 +197,7 @@ int memFileSave(const char* zipName, const char* filename, int append, void* buf
     if (memZipFile == NULL || memZipFile->count == MAX_FILES_IN_ZIP)
         return 0;
     
-    memFile         = (MemFile*)malloc(sizeof(MemFile));
+    memFile         = (MemFile*)calloc(1, sizeof(MemFile));
     memFile->buffer = (char*)malloc(size);
     memcpy(memFile->buffer, buffer, size);
     memFile->size   = size;
