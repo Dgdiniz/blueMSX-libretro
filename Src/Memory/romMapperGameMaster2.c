@@ -177,6 +177,9 @@ int romMapperGameMaster2Create(const char* filename, UInt8* romData,
     memcpy(rm->sram + 0x3000, rm->sram + 0x1000, 0x1000);
     memcpy(rm->sram + 0x1000, rm->sram, 0x1000);
 
+    /* Both banks, each with its mirror: the memory the game reads */
+    sramSetKept(rm->sramFilename, rm->sram, 0x4000);
+
     rm->romMapper[0] = 0;
     rm->romMapper[1] = 0;
     rm->romMapper[2] = 0;

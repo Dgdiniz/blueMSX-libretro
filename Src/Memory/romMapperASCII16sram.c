@@ -174,6 +174,8 @@ int romMapperASCII16sramCreate(const char* filename, UInt8* romData,
     for (offset = 0x800; offset < 0x2000; offset += 0x800) {
         memcpy(rm->sram + offset, rm->sram, 0x800);
     }
+    // With its mirrors: the memory the game reads.
+    sramSetKept(rm->sramFilename, rm->sram, 0x2000);
 
     rm->romMapper[0] = 0;
     rm->romMapper[2] = 0;

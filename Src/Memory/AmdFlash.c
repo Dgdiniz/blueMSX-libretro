@@ -216,6 +216,31 @@ void amdFlashLoadState(AmdFlash* rm)
     saveStateClose(state);
 }
 
+// The part of the flash a game keeps its save in. A board that protects sectors
+// leaves out the ones its game writes, among the first eight: the whole chip
+// those cartridges carry. On a board that protects none, it is what lies past
+// the game's own image, which is read from the ROM file every time.
+static void setKept(AmdFlash* rm, int size)
+{
+    int first = size;
+    int end   = rm->flashSize;
+
+    if (rm->writeProtectMask) {
+        int sectors = rm->flashSize / rm->sectorSize < 8 ? rm->flashSize / rm->sectorSize : 8;
+        int from = 0;
+
+        while (from < sectors && ((rm->writeProtectMask >> from) & 1)) {
+            from++;
+        }
+        while (sectors > from && ((rm->writeProtectMask >> (sectors - 1)) & 1)) {
+            sectors--;
+        }
+        first = from * rm->sectorSize;
+        end   = sectors * rm->sectorSize;
+    }
+    sramSetKept(rm->sramFilename, rm->romData + first, end - first);
+}
+
 AmdFlash* amdFlashCreate(AmdType type, int flashSize, int sectorSize, UInt32 writeProtectMask, void* romData, int size, const char* sramFilename, int loadSram)
 {
     AmdFlash* rm = (AmdFlash*)calloc(1, sizeof(AmdFlash));
@@ -249,6 +274,8 @@ AmdFlash* amdFlashCreate(AmdType type, int flashSize, int sectorSize, UInt32 wri
 
     if (size > 0)
         memcpy(rm->romData, romData, size);
+    if (rm->sramFilename[0])
+        setKept(rm, size);
 #if 0
     if (rm->sramFilename[0] && loadSram) {
         sramLoad(rm->sramFilename, rm->romData, rm->flashSize, NULL, 0);

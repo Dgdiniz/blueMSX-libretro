@@ -76,8 +76,56 @@ const char* sramCreateFilename(const char* romFilename) {
     return sramCreateFilenameWithSuffix(romFilename, "", NULL);
 }
 
+typedef struct {
+    char   filename[512];
+    UInt8* sram;
+    int    length;
+} KeptSram;
+
+// Two cartridges and the machine's own devices: a few at most.
+static KeptSram kept[8];
+
+static KeptSram* keptOf(const char* filename)
+{
+    int i;
+    for (i = 0; i < (int)(sizeof(kept) / sizeof(kept[0])); i++) {
+        if (kept[i].sram != NULL && strcmp(kept[i].filename, filename) == 0) {
+            return &kept[i];
+        }
+    }
+    return NULL;
+}
+
+void sramSetKept(const char* filename, UInt8* sram, int length)
+{
+    KeptSram* entry = keptOf(filename);
+    int i;
+
+    for (i = 0; entry == NULL && i < (int)(sizeof(kept) / sizeof(kept[0])); i++) {
+        if (kept[i].sram == NULL) {
+            entry = &kept[i];
+        }
+    }
+    if (entry == NULL || strlen(filename) >= sizeof(entry->filename)) {
+        return;
+    }
+    strcpy(entry->filename, filename);
+    entry->sram   = length > 0 ? sram : NULL;
+    entry->length = length;
+}
+
+UInt8* sramGetKept(const char* filename, int* length)
+{
+    KeptSram* entry = keptOf(filename);
+
+    *length = entry != NULL ? entry->length : 0;
+    return entry != NULL ? entry->sram : NULL;
+}
+
 void sramLoad(const char* filename, UInt8* sram, int length, void* header, int headerLength) {
     FILE* file;
+
+    sramSetKept(filename, sram, length);
 
     file = fopen(filename, "rb");
     if (file != NULL) {
@@ -97,6 +145,8 @@ void sramLoad(const char* filename, UInt8* sram, int length, void* header, int h
 
 void sramSave(const char* filename, UInt8* sram, int length, void* header, int headerLength) {
     FILE* file;
+
+    sramSetKept(filename, NULL, 0);
 
     file = fopen(filename, "wb");
     if (file != NULL) {

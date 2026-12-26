@@ -40,6 +40,7 @@
 #include "Disk.h"
 #include "SlotManager.h"
 #include "RTC.h"
+#include "sramLoader.h"
 
 #include "ziphelper.c"
 
@@ -1950,16 +1951,39 @@ unsigned retro_get_region(void)
          return RETRO_REGION_NTSC;
    }
 }
+/* The memory the game's cartridge keeps, with a battery or in a flash chip: the
+ * one whose file carries the game's name. The machine's own battery memories
+ * and a second cartridge's have names of their own. */
+static UInt8 *cartridge_save_memory(int *length)
+{
+   const char *rom;
+
+   *length = 0;
+   if (!properties || !properties->media.carts[0].fileName[0])
+      return NULL;
+   rom = properties->media.carts[0].fileNameInZip[0] ?
+      properties->media.carts[0].fileNameInZip : properties->media.carts[0].fileName;
+   return sramGetKept(sramCreateFilename(rom), length);
+}
+
 void *retro_get_memory_data(unsigned id)
 {
+   int length;
+
    if ( id == RETRO_MEMORY_SYSTEM_RAM )
       return g_mainRam;
+   if ( id == RETRO_MEMORY_SAVE_RAM )
+      return cartridge_save_memory(&length);
    return NULL;
 }
 size_t retro_get_memory_size(unsigned id)
 {
+   int length;
+
    if ( id == RETRO_MEMORY_SYSTEM_RAM )
       return g_mainRamSize;
+   if ( id == RETRO_MEMORY_SAVE_RAM )
+      return cartridge_save_memory(&length) ? length : 0;
    return 0;
 }
 unsigned retro_api_version(void){return RETRO_API_VERSION;}

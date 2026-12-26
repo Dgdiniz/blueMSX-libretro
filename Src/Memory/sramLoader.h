@@ -35,4 +35,12 @@ const char* sramCreateFilenameWithSuffix(const char* romFilename, char* suffix, 
 void sramLoad(const char* filename, UInt8* sram, int length, void* header, int headerLength);
 void sramSave(const char* filename, UInt8* sram, int length, void* header, int headerLength);
 
+// The memory a cartridge keeps, for as long as the cartridge is in: a frontend
+// that keeps a game's save itself reads and writes it there. sramLoad() notes
+// the memory it fills, under the name of its file, and sramSave(), which a
+// cartridge calls as it is taken out, forgets it. sramSetKept() says that
+// another part of the cartridge is the one to keep.
+void   sramSetKept(const char* filename, UInt8* sram, int length);
+UInt8* sramGetKept(const char* filename, int* length);
+
 #endif
